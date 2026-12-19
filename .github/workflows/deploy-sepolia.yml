@@ -1,0 +1,39 @@
+# Manual deployment to the Sepolia testnet. Never mainnet.
+# Needs these repository secrets: SEPOLIA_RPC_URL, DEPLOYER_PRIVATE_KEY, ORACLE_ADDRESS, REPORTER_ADDRESS
+# (optional: ETHERSCAN_API_KEY to verify the contracts).
+name: deploy-sepolia
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: sepolia
+    defaults: { run: { working-directory: contracts } }
+    env:
+      SEPOLIA_RPC_URL: ${{ secrets.SEPOLIA_RPC_URL }}
+      DEPLOYER_PRIVATE_KEY: ${{ secrets.DEPLOYER_PRIVATE_KEY }}
+      ORACLE_ADDRESS: ${{ secrets.ORACLE_ADDRESS }}
+      REPORTER_ADDRESS: ${{ secrets.REPORTER_ADDRESS }}
+      ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: contracts/package-lock.json }
+      - run: npm ci
+      - run: npx hardhat test
+      - name: Deploy
+        run: npx hardhat run scripts/deploy.js --network sepolia
+      - name: Verify on Etherscan
+        if: env.ETHERSCAN_API_KEY != ''
+        continue-on-error: true
+        run: |
+          REG=$(node -p "require('../deployments/sepolia.json').registry.address")
+          ESC=$(node -p "require('../deployments/sepolia.json').escrow.address")
+          OWNER=$(node -p "require('../deployments/sepolia.json').deployer")
+          npx hardhat verify --network sepolia "$REG" "$OWNER"
+          npx hardhat verify --network sepolia "$ESC" "$OWNER" "$REG" "$ORACLE_ADDRESS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sepolia-deployment
+          path: deployments/sepolia.json

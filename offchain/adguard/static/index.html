@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ad fraud escrow · dashboard</title>
+<script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
+<style>
+  :root { --bg:#0f1218; --panel:#171b23; --line:#262c38; --text:#e6e9ef; --muted:#8b93a7;
+          --ok:#3fb950; --warn:#d29922; --bad:#f85149; --blue:#58a6ff; --violet:#a371f7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 Inter, system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:18px 28px; border-bottom:1px solid var(--line); display:flex; gap:24px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:650; }
+  header .meta { color:var(--muted); font-size:12px; font-family: ui-monospace, SFMono-Regular, monospace; }
+  main { padding:20px 28px; display:grid; gap:18px; grid-template-columns: 1fr 1fr; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; min-width:0; }
+  section.full { grid-column: 1 / -1; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 12px; font-weight:600; }
+  .kpis { display:grid; grid-template-columns: repeat(6, 1fr); gap:12px; }
+  .kpi { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .kpi .v { font-size:26px; font-weight:650; font-variant-numeric: tabular-nums; }
+  .kpi .l { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; position:sticky; top:0; background:var(--panel); }
+  tr.clickable:hover { background:#1d2330; cursor:pointer; }
+  .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size:12px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:550; }
+  .approved { background:#12351d; color:var(--ok); } .challenged { background:#3a2c0b; color:var(--warn); }
+  .rejected, .disputed { background:#3d1517; color:var(--bad); } .pending { background:#1c2a40; color:var(--blue); }
+  .bar { height:6px; border-radius:3px; background:#262c38; overflow:hidden; width:90px; display:inline-block; vertical-align:middle; margin-right:6px; }
+  .bar > span { display:block; height:100%; }
+  .scroll { max-height:520px; overflow:auto; }
+  .reasons { color:var(--muted); font-size:12px; }
+  #cy { height:520px; border-radius:8px; background:#0c0f14; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; color:var(--muted); font-size:12px; margin-top:8px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+  .controls { display:flex; gap:8px; margin-bottom:10px; align-items:center; flex-wrap:wrap; }
+  select, input, button { background:#0f1218; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 8px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--blue); }
+  .note { color:var(--muted); font-size:12px; margin-top:8px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Decentralized ad fraud · fraud-aware escrow</h1>
+  <span class="meta" id="meta">loading…</span>
+</header>
+<main>
+  <div class="kpis full" id="kpis" style="grid-column:1/-1"></div>
+
+  <section>
+    <h2>Campaigns (on-chain)</h2>
+    <div class="scroll"><table id="campaigns"></table></div>
+  </section>
+
+  <section>
+    <h2>Escrow decisions vs. simulation ground truth</h2>
+    <div id="eval"></div>
+    <div class="note" id="model"></div>
+  </section>
+
+  <section class="full">
+    <h2>Interaction &amp; funding graph</h2>
+    <div class="controls">
+      <button id="overview">Overview: highest-risk claimants</button>
+      <span class="note" id="graphnote">Click a claim below to see its neighbourhood.</span>
+    </div>
+    <div id="cy"></div>
+    <div class="legend">
+      <span><i style="background:var(--ok)"></i>approved</span>
+      <span><i style="background:var(--warn)"></i>challenged</span>
+      <span><i style="background:var(--bad)"></i>rejected / disputed</span>
+      <span><i style="background:#5b6478"></i>wallet without claim</span>
+      <span><i style="background:var(--violet); border-radius:2px"></i>funder</span>
+      <span><i style="background:#c9d1d9; border-radius:2px"></i>exchange hot wallet</span>
+      <span><i style="background:var(--blue); border-radius:2px"></i>publisher</span>
+    </div>
+  </section>
+
+  <section class="full">
+    <h2>Claims scored by the risk oracle</h2>
+    <div class="controls">
+      <select id="filter"><option value="">all statuses</option><option>approved</option><option>challenged</option><option>rejected</option><option>disputed</option><option>pending</option></select>
+      <input id="search" placeholder="wallet or publisher address" size="40">
+    </div>
+    <div class="scroll"><table id="claims"></table></div>
+  </section>
+</main>
+<script>
+const fmtAddr = a => a ? a.slice(0, 6) + "…" + a.slice(-4) : "";
+const riskColor = b => b < 2000 ? "var(--ok)" : b < 8000 ? "var(--warn)" : "var(--bad)";
+let STATE = null;
+
+async function load() {
+  STATE = await (await fetch("/api/state")).json();
+  const s = STATE;
+  document.getElementById("meta").textContent =
+    `${s.network} (chain ${s.chain_id}) · escrow ${fmtAddr(s.escrow)} · registry ${fmtAddr(s.registry)} · block ${s.block} · ${s.events_indexed.toLocaleString()} ad events indexed`;
+  const c = s.counts, total = s.claims.length;
+  const blocked = (c.rejected || 0) + (c.disputed || 0);
+  const reward = s.campaigns.length ? s.campaigns[0].reward_eth : 0;
+  const kpis = [
+    ["Claims scored", total], ["Approved", c.approved || 0], ["In challenge window", c.challenged || 0],
+    ["Blocked by score", c.rejected || 0], ["Disputed in window", c.disputed || 0],
+    ["Budget kept (ETH)", (blocked * reward).toFixed(3)],
+  ];
+  document.getElementById("kpis").innerHTML = kpis.map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+
+  document.getElementById("campaigns").innerHTML =
+    `<tr><th>#</th><th>Reward</th><th>Available</th><th>Reserved</th><th>Impr.</th><th>Clicks</th><th>Conv.</th><th>Approve &lt;</th><th>Block ≥</th><th>Window</th></tr>` +
+    s.campaigns.map(k => `<tr><td>${k.id}</td><td>${k.reward_eth}</td><td>${k.available_eth.toFixed(3)}</td><td>${k.reserved_eth.toFixed(3)}</td>
+      <td>${k.impressions.toLocaleString()}</td><td>${k.clicks.toLocaleString()}</td><td>${k.conversions.toLocaleString()}</td>
+      <td>${(k.approve_below / 100).toFixed(1)}%</td><td>${(k.block_at_or_above / 100).toFixed(1)}%</td><td>${k.challenge_window_h} h</td></tr>`).join("");
+
+  const ev = s.demo_eval;
+  if (ev) {
+    const cols = ["approved", "challenged", "rejected", "disputed", "pending"];
+    const order = ["honest", "click_farm", "bot", "sybil_airdrop", "stealth_sybil"];
+    document.getElementById("eval").innerHTML = `<table><tr><th>Wallet type</th>${cols.map(x => `<th>${x}</th>`).join("")}</tr>` +
+      order.filter(t => ev[t]).map(t => `<tr><td>${t}</td>${cols.map(x => `<td>${ev[t][x] || 0}</td>`).join("")}</tr>`).join("") + `</table>
+      <div class="note">Ground truth comes from the simulator and is never shown to the oracle. "Disputed" = the advertiser rejected a challenged claim inside its window.</div>`;
+  } else {
+    document.getElementById("eval").innerHTML = `<div class="note">No simulation ground truth on this network.</div>`;
+  }
+  const m = s.model;
+  if (m && m.version) {
+    document.getElementById("model").innerHTML = `Model <span class="mono">${m.version}</span> · offline test PR-AUC ${m.test.pr_auc} (hard worlds ${m.hard.pr_auc}) · default thresholds: approve &lt; ${(m.approve_below_bps / 100).toFixed(1)}%, block ≥ ${(m.block_at_or_above_bps / 100).toFixed(1)}%`;
+  }
+  renderClaims();
+}
+
+function renderClaims() {
+  const f = document.getElementById("filter").value, q = document.getElementById("search").value.toLowerCase();
+  const rows = STATE.claims.filter(c => {
+    const st = c.disputed ? "disputed" : c.status;
+    return (!f || st === f) && (!q || c.wallet.includes(q) || (c.publisher || "").includes(q));
+  });
+  const truth = !!STATE.demo_eval;
+  document.getElementById("claims").innerHTML =
+    `<tr><th>Claim</th><th>Campaign</th><th>Wallet</th><th>Publisher</th><th>Risk</th><th>Status</th><th>Why</th>${truth ? "<th>Sim. label</th>" : ""}</tr>` +
+    rows.slice(0, 400).map(c => {
+      const st = c.disputed ? "disputed" : c.status, r = c.risk_bps ?? 0;
+      return `<tr class="clickable" data-id="${c.claim_id}"><td>#${c.claim_id}</td><td>${c.campaign}</td>
+        <td class="mono">${fmtAddr(c.wallet)}</td><td class="mono">${fmtAddr(c.publisher)}</td>
+        <td><span class="bar"><span style="width:${r / 100}%;background:${riskColor(r)}"></span></span>${(r / 100).toFixed(1)}%</td>
+        <td><span class="pill ${st}">${st}</span></td><td class="reasons">${(c.reasons || []).join(" · ")}</td>
+        ${truth ? `<td>${c.truth || ""}</td>` : ""}</tr>`;
+    }).join("");
+  document.querySelectorAll("#claims tr.clickable").forEach(tr => tr.onclick = () => showGraph(tr.dataset.id));
+}
+
+let cy = null;
+function color(n) {
+  if (n.type === "hub") return "#c9d1d9";
+  if (n.type === "funder") return "#a371f7";
+  if (n.type === "publisher") return n.colluding ? "#ff7b72" : "#58a6ff";
+  return { approved: "#3fb950", challenged: "#d29922", rejected: "#f85149", disputed: "#f85149", pending: "#58a6ff" }[n.status] || "#5b6478";
+}
+async function drawGraph(url, note) {
+  const g = await (await fetch(url)).json();
+  document.getElementById("graphnote").textContent = note + ` · ${g.nodes.length} nodes, ${g.edges.length} edges`;
+  const els = g.nodes.map(n => ({ data: { ...n, color: color(n), shape: n.type === "wallet" ? "ellipse" : n.type === "publisher" ? "round-rectangle" : "diamond",
+                                         size: n.type === "hub" ? 26 : n.type === "publisher" ? 18 : 10 } }))
+    .concat(g.edges.map((e, i) => ({ data: { id: "e" + i, source: e.source, target: e.target, kind: e.kind } })));
+  if (cy) cy.destroy();
+  cy = cytoscape({
+    container: document.getElementById("cy"), elements: els, wheelSensitivity: 0.25,
+    style: [
+      { selector: "node", style: { "background-color": "data(color)", width: "data(size)", height: "data(size)", shape: "data(shape)",
+                                   label: "", "border-width": 0 } },
+      { selector: "node[type='hub'], node[type='publisher']", style: { label: "data(label)", color: "#8b93a7", "font-size": 8 } },
+      { selector: "edge[kind='funding']", style: { width: 1, "line-color": "#6e5a9c", "target-arrow-shape": "triangle", "target-arrow-color": "#6e5a9c", "arrow-scale": .5, "curve-style": "bezier" } },
+      { selector: "edge[kind='interaction']", style: { width: .6, "line-color": "#2b3a55", opacity: .6 } },
+      { selector: "node:selected", style: { "border-width": 2, "border-color": "#fff", label: "data(label)", color: "#fff", "font-size": 9 } },
+    ],
+    layout: { name: "cose", animate: false, nodeRepulsion: 6000, idealEdgeLength: 40, numIter: 1500 },
+  });
+  cy.on("tap", "node", ev => {
+    const d = ev.target.data();
+    document.getElementById("graphnote").textContent = `${d.type} ${d.id}` + (d.risk != null ? ` · risk ${(d.risk / 100).toFixed(1)}% · ${d.status}` : "") + (d.truth ? ` · sim label: ${d.truth}` : "");
+  });
+}
+function showGraph(id) { drawGraph(`/api/graph?claim_id=${id}`, `Neighbourhood of claim #${id}`); window.scrollTo({ top: document.getElementById("cy").offsetTop - 80, behavior: "smooth" }); }
+document.getElementById("overview").onclick = () => drawGraph("/api/graph?limit=250", "Highest-risk claimants with their funders and publishers");
+document.getElementById("filter").onchange = renderClaims;
+document.getElementById("search").oninput = renderClaims;
+load().then(() => drawGraph("/api/graph?limit=250", "Highest-risk claimants with their funders and publishers"));
+setInterval(load, 15000);
+</script>
+</body>
+</html>

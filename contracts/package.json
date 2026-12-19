@@ -1,0 +1,22 @@
+{
+  "name": "web3-adfraud-escrow-contracts",
+  "version": "1.0.0",
+  "description": "AdEventRegistry and FraudAwareEscrow smart contracts (Hardhat)",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia"
+  },
+  "author": "Haitam El-Harraq",
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.6.1",
+    "dotenv": "^18.0.10",
+    "hardhat": "^2.30.0",
+    "solc": "0.8.24"
+  },
+  "private": true
+}

@@ -1,0 +1,22 @@
+# secrets
+.env
+*.key
+
+# node / hardhat
+node_modules/
+contracts/artifacts/
+contracts/cache/
+contracts/coverage/
+contracts/coverage.json
+contracts/typechain-types/
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+offchain/data/
+
+# local runs
+state/
+deployments/localhost.json
+deployments/hardhat.json

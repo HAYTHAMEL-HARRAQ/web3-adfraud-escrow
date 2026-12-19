@@ -1,0 +1,494 @@
+{
+  "model_version": "gbm-graph-7649b1139bf7f092",
+  "features": [
+    "n_impr_log",
+    "n_click_log",
+    "n_conv_log",
+    "ctr",
+    "cvr",
+    "n_publishers",
+    "n_campaigns",
+    "active_span_h",
+    "iet_cv",
+    "iet_med_log",
+    "c2v_min_log",
+    "c2v_med_log",
+    "hour_entropy",
+    "burst_60s_share",
+    "events_per_active_h",
+    "conv_to_claim_log",
+    "wallet_age_h",
+    "fund_to_first_event_h",
+    "funder_degree_log",
+    "funder_is_hub",
+    "sibling_burst_log",
+    "sibling_amount_cv",
+    "funding_depth",
+    "fund_amount_log",
+    "comp_size_log",
+    "comp_claims_campaign_log",
+    "sync_frac",
+    "sync_mean_log",
+    "signature_dup_log",
+    "pub_ctr",
+    "pub_cvr",
+    "pub_new_wallet_share",
+    "pub_top10_share",
+    "pub_wallets_log"
+  ],
+  "approve_below_bps": 571,
+  "block_at_or_above_bps": 9730,
+  "results": {
+    "rules": {
+      "thresholds": {
+        "approve_below": 0.1462701121404193,
+        "block_at_or_above": 1.0
+      },
+      "test": {
+        "claims": 4504,
+        "fraud_rate": 0.329,
+        "roc_auc": 0.8062,
+        "pr_auc": 0.5834,
+        "recall_at_1pct_fpr": 0.0708,
+        "fraud_auto_paid": 0.0,
+        "fraud_blocked": 0.0,
+        "honest_auto_paid": 0.0,
+        "honest_challenged": 1.0,
+        "honest_blocked": 0.0
+      },
+      "hard": {
+        "claims": 3066,
+        "fraud_rate": 0.361,
+        "roc_auc": 0.6371,
+        "pr_auc": 0.4581,
+        "recall_at_1pct_fpr": 0.0377,
+        "fraud_auto_paid": 0.0,
+        "fraud_blocked": 0.0,
+        "honest_auto_paid": 0.0,
+        "honest_challenged": 1.0,
+        "honest_blocked": 0.0
+      }
+    },
+    "logreg_behaviour": {
+      "thresholds": {
+        "approve_below": 0.05325443786982249,
+        "block_at_or_above": 0.9923371647509579
+      },
+      "test": {
+        "claims": 4504,
+        "fraud_rate": 0.329,
+        "roc_auc": 0.984,
+        "pr_auc": 0.9725,
+        "recall_at_1pct_fpr": 0.8938,
+        "fraud_auto_paid": 0.0034,
+        "fraud_blocked": 0.8477,
+        "honest_auto_paid": 0.5689,
+        "honest_challenged": 0.4295,
+        "honest_blocked": 0.0017
+      },
+      "hard": {
+        "claims": 3066,
+        "fraud_rate": 0.361,
+        "roc_auc": 0.9484,
+        "pr_auc": 0.9163,
+        "recall_at_1pct_fpr": 0.5859,
+        "fraud_auto_paid": 0.009,
+        "fraud_blocked": 0.3577,
+        "honest_auto_paid": 0.5671,
+        "honest_challenged": 0.4329,
+        "honest_blocked": 0.0
+      }
+    },
+    "gbm_behaviour": {
+      "thresholds": {
+        "approve_below": 0.06666666666666667,
+        "block_at_or_above": 0.987012987012987
+      },
+      "test": {
+        "claims": 4504,
+        "fraud_rate": 0.329,
+        "roc_auc": 0.996,
+        "pr_auc": 0.992,
+        "recall_at_1pct_fpr": 0.9495,
+        "fraud_auto_paid": 0.0054,
+        "fraud_blocked": 0.7978,
+        "honest_auto_paid": 0.8384,
+        "honest_challenged": 0.1609,
+        "honest_blocked": 0.0007
+      },
+      "hard": {
+        "claims": 3066,
+        "fraud_rate": 0.361,
+        "roc_auc": 0.992,
+        "pr_auc": 0.9854,
+        "recall_at_1pct_fpr": 0.8844,
+        "fraud_auto_paid": 0.009,
+        "fraud_blocked": 0.5294,
+        "honest_auto_paid": 0.8387,
+        "honest_challenged": 0.1613,
+        "honest_blocked": 0.0
+      }
+    },
+    "gbm_graph": {
+      "thresholds": {
+        "approve_below": 0.05714285714285714,
+        "block_at_or_above": 0.972972972972973
+      },
+      "test": {
+        "claims": 4504,
+        "fraud_rate": 0.329,
+        "roc_auc": 0.9983,
+        "pr_auc": 0.9965,
+        "recall_at_1pct_fpr": 0.9685,
+        "fraud_auto_paid": 0.0013,
+        "fraud_blocked": 0.9212,
+        "honest_auto_paid": 0.8195,
+        "honest_challenged": 0.1795,
+        "honest_blocked": 0.001
+      },
+      "hard": {
+        "claims": 3066,
+        "fraud_rate": 0.361,
+        "roc_auc": 0.9949,
+        "pr_auc": 0.9902,
+        "recall_at_1pct_fpr": 0.912,
+        "fraud_auto_paid": 0.0036,
+        "fraud_blocked": 0.6947,
+        "honest_auto_paid": 0.8203,
+        "honest_challenged": 0.1797,
+        "honest_blocked": 0.0
+      }
+    }
+  },
+  "worlds": {
+    "train": [
+      {
+        "seed": 100,
+        "n_honest": 1500,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.0,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 101,
+        "n_honest": 2500,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.2,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 102,
+        "n_honest": 3500,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.0,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 103,
+        "n_honest": 2000,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.4,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 104,
+        "n_honest": 3000,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.1,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 105,
+        "n_honest": 1800,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.3,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 106,
+        "n_honest": 4000,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.0,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 107,
+        "n_honest": 2200,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.5,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      }
+    ],
+    "valid": [
+      {
+        "seed": 200,
+        "n_honest": 2500,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.2,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 201,
+        "n_honest": 1600,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.0,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 202,
+        "n_honest": 3000,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.4,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      }
+    ],
+    "test": [
+      {
+        "seed": 300,
+        "n_honest": 3000,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.0,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 301,
+        "n_honest": 2000,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.2,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 302,
+        "n_honest": 3500,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 2,
+          "sybil_airdrop": 2,
+          "stealth_sybil": 1
+        },
+        "stealth": 0.3,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      }
+    ],
+    "hard": [
+      {
+        "seed": 400,
+        "n_honest": 2500,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 1,
+          "sybil_airdrop": 1,
+          "stealth_sybil": 3
+        },
+        "stealth": 0.8,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      },
+      {
+        "seed": 401,
+        "n_honest": 3000,
+        "n_campaigns": 6,
+        "n_publishers": 30,
+        "n_fraud_publishers": 4,
+        "n_exchanges": 5,
+        "horizon_h": 72.0,
+        "claim_window_h": 24.0,
+        "honest_claim_prob": 0.75,
+        "rings": {
+          "click_farm": 2,
+          "bot": 1,
+          "sybil_airdrop": 1,
+          "stealth_sybil": 3
+        },
+        "stealth": 0.8,
+        "influencer_bursts": 2,
+        "label_noise": 0.01
+      }
+    ]
+  },
+  "trained_at": "2026-12-19T05:50:49Z"
+}
