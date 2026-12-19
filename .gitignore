@@ -20,3 +20,4 @@ offchain/data/
 state/
 deployments/localhost.json
 deployments/hardhat.json
+docs/dashboard_preview.html

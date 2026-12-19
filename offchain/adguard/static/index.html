@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ad fraud escrow · dashboard</title>
+<meta name="claude:search" content="Dashboard for a Web3 ad fraud detection prototype. It shows ad campaigns funded in a smart contract escrow, reward claims scored by a graph-based fraud model, whether each claim was paid, held in a challenge window or blocked, and an interactive graph of wallets, funders and publishers.">
 <script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
 <style>
   :root { --bg:#0f1218; --panel:#171b23; --line:#262c38; --text:#e6e9ef; --muted:#8b93a7;
@@ -93,9 +94,12 @@
 const fmtAddr = a => a ? a.slice(0, 6) + "…" + a.slice(-4) : "";
 const riskColor = b => b < 2000 ? "var(--ok)" : b < 8000 ? "var(--warn)" : "var(--bad)";
 let STATE = null;
+// The page talks to the FastAPI backend, or reads data baked in by `python -m adguard.export_static`.
+const STATIC = window.__STATIC__ || null;
+const api = url => STATIC ? Promise.resolve(STATIC[url] || { nodes: [], edges: [] }) : fetch(url).then(r => r.json());
 
 async function load() {
-  STATE = await (await fetch("/api/state")).json();
+  STATE = await api("/api/state");
   const s = STATE;
   document.getElementById("meta").textContent =
     `${s.network} (chain ${s.chain_id}) · escrow ${fmtAddr(s.escrow)} · registry ${fmtAddr(s.registry)} · block ${s.block} · ${s.events_indexed.toLocaleString()} ad events indexed`;
@@ -160,7 +164,7 @@ function color(n) {
   return { approved: "#3fb950", challenged: "#d29922", rejected: "#f85149", disputed: "#f85149", pending: "#58a6ff" }[n.status] || "#5b6478";
 }
 async function drawGraph(url, note) {
-  const g = await (await fetch(url)).json();
+  const g = await api(url);
   document.getElementById("graphnote").textContent = note + ` · ${g.nodes.length} nodes, ${g.edges.length} edges`;
   const els = g.nodes.map(n => ({ data: { ...n, color: color(n), shape: n.type === "wallet" ? "ellipse" : n.type === "publisher" ? "round-rectangle" : "diamond",
                                          size: n.type === "hub" ? 26 : n.type === "publisher" ? 18 : 10 } }))
@@ -188,7 +192,8 @@ document.getElementById("overview").onclick = () => drawGraph("/api/graph?limit=
 document.getElementById("filter").onchange = renderClaims;
 document.getElementById("search").oninput = renderClaims;
 load().then(() => drawGraph("/api/graph?limit=250", "Highest-risk claimants with their funders and publishers"));
-setInterval(load, 15000);
+if (!STATIC) setInterval(load, 15000);
+else document.getElementById("meta").insertAdjacentText("beforeend", " · snapshot of a local demo run");
 </script>
 </body>
 </html>

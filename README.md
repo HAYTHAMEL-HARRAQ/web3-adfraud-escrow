@@ -147,6 +147,9 @@ make demo                 # terminal 2: replay a 3-day campaign (about 3-4 minut
 make dashboard            # terminal 3: open http://127.0.0.1:8000
 ```
 
+`python -m adguard.export_static` (in `offchain/`) bakes the dashboard and a finished run's data
+into one HTML file, `docs/dashboard_preview.html`, that opens without a chain or a server.
+
 `make train` regenerates the synthetic worlds, retrains the model and rewrites the report
 (about 4 minutes on 4 cores). A trained model is committed in `offchain/models/`.
 
