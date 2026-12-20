@@ -22,7 +22,7 @@ def connect(rpc_url: str | None = None) -> Web3:
     url = rpc_url or os.environ.get("RPC_URL", "http://127.0.0.1:8545")
     w3 = Web3(Web3.HTTPProvider(url, request_kwargs={"timeout": 60}))
     if not w3.is_connected():
-        raise ConnectionError(f"cannot reach an Ethereum node at {url}")
+        raise ConnectionError(f"impossible de joindre un nœud Ethereum à {url}")
     return w3
 
 

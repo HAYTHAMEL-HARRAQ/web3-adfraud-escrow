@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ad fraud escrow · dashboard</title>
-<meta name="claude:search" content="Dashboard for a Web3 ad fraud detection prototype. It shows ad campaigns funded in a smart contract escrow, reward claims scored by a graph-based fraud model, whether each claim was paid, held in a challenge window or blocked, and an interactive graph of wallets, funders and publishers.">
+<title>Séquestre anti-fraude publicitaire · tableau de bord</title>
+<meta name="claude:search" content="Tableau de bord d'un prototype de détection de la fraude publicitaire Web3. Il montre les campagnes financées dans un séquestre (smart contract escrow), les demandes de récompense notées par un modèle de fraude à base de graphes, si chaque demande a été payée, mise en période de contestation ou bloquée, et un graphe interactif des portefeuilles, financeurs et éditeurs. Ad fraud dashboard.">
 <script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
 <style>
   :root { --bg:#0f1218; --panel:#171b23; --line:#262c38; --text:#e6e9ef; --muted:#8b93a7;
@@ -46,52 +46,57 @@
 </head>
 <body>
 <header>
-  <h1>Decentralized ad fraud · fraud-aware escrow</h1>
-  <span class="meta" id="meta">loading…</span>
+  <h1>Fraude publicitaire décentralisée · séquestre anti-fraude</h1>
+  <span class="meta" id="meta">chargement…</span>
 </header>
 <main>
   <div class="kpis full" id="kpis" style="grid-column:1/-1"></div>
 
   <section>
-    <h2>Campaigns (on-chain)</h2>
+    <h2>Campagnes (on-chain)</h2>
     <div class="scroll"><table id="campaigns"></table></div>
   </section>
 
   <section>
-    <h2>Escrow decisions vs. simulation ground truth</h2>
+    <h2>Décisions du séquestre et vérité du simulateur</h2>
     <div id="eval"></div>
     <div class="note" id="model"></div>
   </section>
 
   <section class="full">
-    <h2>Interaction &amp; funding graph</h2>
+    <h2>Graphe d'interaction et de financement</h2>
     <div class="controls">
-      <button id="overview">Overview: highest-risk claimants</button>
-      <span class="note" id="graphnote">Click a claim below to see its neighbourhood.</span>
+      <button id="overview">Vue d'ensemble : demandeurs les plus risqués</button>
+      <span class="note" id="graphnote">Cliquez sur une demande ci-dessous pour voir son voisinage.</span>
     </div>
     <div id="cy"></div>
     <div class="legend">
-      <span><i style="background:var(--ok)"></i>approved</span>
-      <span><i style="background:var(--warn)"></i>challenged</span>
-      <span><i style="background:var(--bad)"></i>rejected / disputed</span>
-      <span><i style="background:#5b6478"></i>wallet without claim</span>
-      <span><i style="background:var(--violet); border-radius:2px"></i>funder</span>
-      <span><i style="background:#c9d1d9; border-radius:2px"></i>exchange hot wallet</span>
-      <span><i style="background:var(--blue); border-radius:2px"></i>publisher</span>
+      <span><i style="background:var(--ok)"></i>payée</span>
+      <span><i style="background:var(--warn)"></i>en contestation</span>
+      <span><i style="background:var(--bad)"></i>bloquée / contestée</span>
+      <span><i style="background:#5b6478"></i>portefeuille sans demande</span>
+      <span><i style="background:var(--violet); border-radius:2px"></i>financeur</span>
+      <span><i style="background:#c9d1d9; border-radius:2px"></i>hot wallet d'exchange</span>
+      <span><i style="background:var(--blue); border-radius:2px"></i>éditeur</span>
     </div>
   </section>
 
   <section class="full">
-    <h2>Claims scored by the risk oracle</h2>
+    <h2>Demandes notées par l'oracle de risque</h2>
     <div class="controls">
-      <select id="filter"><option value="">all statuses</option><option>approved</option><option>challenged</option><option>rejected</option><option>disputed</option><option>pending</option></select>
-      <input id="search" placeholder="wallet or publisher address" size="40">
+      <select id="filter"><option value="">tous les statuts</option><option value="approved">payée</option><option value="challenged">en contestation</option><option value="rejected">bloquée</option><option value="disputed">contestée</option><option value="pending">en attente</option></select>
+      <input id="search" placeholder="adresse du portefeuille ou de l'éditeur" size="40">
     </div>
     <div class="scroll"><table id="claims"></table></div>
   </section>
 </main>
 <script>
 const fmtAddr = a => a ? a.slice(0, 6) + "…" + a.slice(-4) : "";
+const STATUS_FR = { approved: "payée", challenged: "en contestation", rejected: "bloquée", disputed: "contestée", pending: "en attente", no_claim: "sans demande" };
+const TYPE_FR = { honest: "honnête", click_farm: "ferme de clics", bot: "bot", sybil_airdrop: "ferme d'airdrop Sybil", stealth_sybil: "Sybil furtif" };
+const NODE_FR = { wallet: "portefeuille", funder: "financeur", hub: "exchange", publisher: "éditeur" };
+const nf = (x, d = 0) => Number(x).toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pctFr = bps => nf(bps / 100, 1) + " %";
 const riskColor = b => b < 2000 ? "var(--ok)" : b < 8000 ? "var(--warn)" : "var(--bad)";
 let STATE = null;
 // The page talks to the FastAPI backend, or reads data baked in by `python -m adguard.export_static`.
@@ -102,36 +107,36 @@ async function load() {
   STATE = await api("/api/state");
   const s = STATE;
   document.getElementById("meta").textContent =
-    `${s.network} (chain ${s.chain_id}) · escrow ${fmtAddr(s.escrow)} · registry ${fmtAddr(s.registry)} · block ${s.block} · ${s.events_indexed.toLocaleString()} ad events indexed`;
+    `${s.network} (chain ${s.chain_id}) · séquestre ${fmtAddr(s.escrow)} · registre ${fmtAddr(s.registry)} · bloc ${s.block} · ${nf(s.events_indexed)} événements publicitaires indexés`;
   const c = s.counts, total = s.claims.length;
   const blocked = (c.rejected || 0) + (c.disputed || 0);
   const reward = s.campaigns.length ? s.campaigns[0].reward_eth : 0;
   const kpis = [
-    ["Claims scored", total], ["Approved", c.approved || 0], ["In challenge window", c.challenged || 0],
-    ["Blocked by score", c.rejected || 0], ["Disputed in window", c.disputed || 0],
-    ["Budget kept (ETH)", (blocked * reward).toFixed(3)],
+    ["Demandes notées", total], ["Payées", c.approved || 0], ["En période de contestation", c.challenged || 0],
+    ["Bloquées par le score", c.rejected || 0], ["Contestées pendant la période", c.disputed || 0],
+    ["Budget préservé (ETH)", nf(blocked * reward, 3)],
   ];
   document.getElementById("kpis").innerHTML = kpis.map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
 
   document.getElementById("campaigns").innerHTML =
-    `<tr><th>#</th><th>Reward</th><th>Available</th><th>Reserved</th><th>Impr.</th><th>Clicks</th><th>Conv.</th><th>Approve &lt;</th><th>Block ≥</th><th>Window</th></tr>` +
-    s.campaigns.map(k => `<tr><td>${k.id}</td><td>${k.reward_eth}</td><td>${k.available_eth.toFixed(3)}</td><td>${k.reserved_eth.toFixed(3)}</td>
-      <td>${k.impressions.toLocaleString()}</td><td>${k.clicks.toLocaleString()}</td><td>${k.conversions.toLocaleString()}</td>
-      <td>${(k.approve_below / 100).toFixed(1)}%</td><td>${(k.block_at_or_above / 100).toFixed(1)}%</td><td>${k.challenge_window_h} h</td></tr>`).join("");
+    `<tr><th>#</th><th>Récompense</th><th>Disponible</th><th>Réservé</th><th>Impr.</th><th>Clics</th><th>Conv.</th><th>Approuver &lt;</th><th>Bloquer ≥</th><th>Période</th></tr>` +
+    s.campaigns.map(k => `<tr><td>${k.id}</td><td>${nf(k.reward_eth, 3)}</td><td>${nf(k.available_eth, 3)}</td><td>${nf(k.reserved_eth, 3)}</td>
+      <td>${nf(k.impressions)}</td><td>${nf(k.clicks)}</td><td>${nf(k.conversions)}</td>
+      <td>${pctFr(k.approve_below)}</td><td>${pctFr(k.block_at_or_above)}</td><td>${nf(k.challenge_window_h)} h</td></tr>`).join("");
 
   const ev = s.demo_eval;
   if (ev) {
     const cols = ["approved", "challenged", "rejected", "disputed", "pending"];
     const order = ["honest", "click_farm", "bot", "sybil_airdrop", "stealth_sybil"];
-    document.getElementById("eval").innerHTML = `<table><tr><th>Wallet type</th>${cols.map(x => `<th>${x}</th>`).join("")}</tr>` +
-      order.filter(t => ev[t]).map(t => `<tr><td>${t}</td>${cols.map(x => `<td>${ev[t][x] || 0}</td>`).join("")}</tr>`).join("") + `</table>
-      <div class="note">Ground truth comes from the simulator and is never shown to the oracle. "Disputed" = the advertiser rejected a challenged claim inside its window.</div>`;
+    document.getElementById("eval").innerHTML = `<table><tr><th>Type de portefeuille</th>${cols.map(x => `<th>${STATUS_FR[x]}</th>`).join("")}</tr>` +
+      order.filter(t => ev[t]).map(t => `<tr><td>${TYPE_FR[t] || t}</td>${cols.map(x => `<td>${ev[t][x] || 0}</td>`).join("")}</tr>`).join("") + `</table>
+      <div class="note">La vérité terrain vient du simulateur et n'est jamais montrée à l'oracle. « Contestée » : l'annonceur a rejeté une demande pendant sa période de contestation.</div>`;
   } else {
-    document.getElementById("eval").innerHTML = `<div class="note">No simulation ground truth on this network.</div>`;
+    document.getElementById("eval").innerHTML = `<div class="note">Pas de vérité terrain du simulateur sur ce réseau.</div>`;
   }
   const m = s.model;
   if (m && m.version) {
-    document.getElementById("model").innerHTML = `Model <span class="mono">${m.version}</span> · offline test PR-AUC ${m.test.pr_auc} (hard worlds ${m.hard.pr_auc}) · default thresholds: approve &lt; ${(m.approve_below_bps / 100).toFixed(1)}%, block ≥ ${(m.block_at_or_above_bps / 100).toFixed(1)}%`;
+    document.getElementById("model").innerHTML = `Modèle <span class="mono">${m.version}</span> · PR-AUC hors ligne en test ${nf(m.test.pr_auc, 3)} (mondes difficiles ${nf(m.hard.pr_auc, 3)}) · seuils par défaut : approuver &lt; ${pctFr(m.approve_below_bps)}, bloquer ≥ ${pctFr(m.block_at_or_above_bps)}`;
   }
   renderClaims();
 }
@@ -144,14 +149,14 @@ function renderClaims() {
   });
   const truth = !!STATE.demo_eval;
   document.getElementById("claims").innerHTML =
-    `<tr><th>Claim</th><th>Campaign</th><th>Wallet</th><th>Publisher</th><th>Risk</th><th>Status</th><th>Why</th>${truth ? "<th>Sim. label</th>" : ""}</tr>` +
+    `<tr><th>Demande</th><th>Campagne</th><th>Portefeuille</th><th>Éditeur</th><th>Risque</th><th>Statut</th><th>Raisons</th>${truth ? "<th>Vérité sim.</th>" : ""}</tr>` +
     rows.slice(0, 400).map(c => {
       const st = c.disputed ? "disputed" : c.status, r = c.risk_bps ?? 0;
       return `<tr class="clickable" data-id="${c.claim_id}"><td>#${c.claim_id}</td><td>${c.campaign}</td>
         <td class="mono">${fmtAddr(c.wallet)}</td><td class="mono">${fmtAddr(c.publisher)}</td>
-        <td><span class="bar"><span style="width:${r / 100}%;background:${riskColor(r)}"></span></span>${(r / 100).toFixed(1)}%</td>
-        <td><span class="pill ${st}">${st}</span></td><td class="reasons">${(c.reasons || []).join(" · ")}</td>
-        ${truth ? `<td>${c.truth || ""}</td>` : ""}</tr>`;
+        <td><span class="bar"><span style="width:${r / 100}%;background:${riskColor(r)}"></span></span>${pctFr(r)}</td>
+        <td><span class="pill ${st}">${STATUS_FR[st] || st}</span></td><td class="reasons">${(c.reasons || []).join(" · ")}</td>
+        ${truth ? `<td>${TYPE_FR[c.truth] || c.truth || ""}</td>` : ""}</tr>`;
     }).join("");
   document.querySelectorAll("#claims tr.clickable").forEach(tr => tr.onclick = () => showGraph(tr.dataset.id));
 }
@@ -165,7 +170,7 @@ function color(n) {
 }
 async function drawGraph(url, note) {
   const g = await api(url);
-  document.getElementById("graphnote").textContent = note + ` · ${g.nodes.length} nodes, ${g.edges.length} edges`;
+  document.getElementById("graphnote").textContent = note + ` · ${g.nodes.length} nœuds, ${g.edges.length} arêtes`;
   const els = g.nodes.map(n => ({ data: { ...n, color: color(n), shape: n.type === "wallet" ? "ellipse" : n.type === "publisher" ? "round-rectangle" : "diamond",
                                          size: n.type === "hub" ? 26 : n.type === "publisher" ? 18 : 10 } }))
     .concat(g.edges.map((e, i) => ({ data: { id: "e" + i, source: e.source, target: e.target, kind: e.kind } })));
@@ -184,16 +189,16 @@ async function drawGraph(url, note) {
   });
   cy.on("tap", "node", ev => {
     const d = ev.target.data();
-    document.getElementById("graphnote").textContent = `${d.type} ${d.id}` + (d.risk != null ? ` · risk ${(d.risk / 100).toFixed(1)}% · ${d.status}` : "") + (d.truth ? ` · sim label: ${d.truth}` : "");
+    document.getElementById("graphnote").textContent = `${NODE_FR[d.type] || d.type} ${d.id}` + (d.risk != null ? ` · risque ${pctFr(d.risk)} · ${STATUS_FR[d.status] || d.status}` : "") + (d.truth ? ` · vérité sim. : ${TYPE_FR[d.truth] || d.truth}` : "");
   });
 }
-function showGraph(id) { drawGraph(`/api/graph?claim_id=${id}`, `Neighbourhood of claim #${id}`); window.scrollTo({ top: document.getElementById("cy").offsetTop - 80, behavior: "smooth" }); }
-document.getElementById("overview").onclick = () => drawGraph("/api/graph?limit=250", "Highest-risk claimants with their funders and publishers");
+function showGraph(id) { drawGraph(`/api/graph?claim_id=${id}`, `Voisinage de la demande n° ${id}`); window.scrollTo({ top: document.getElementById("cy").offsetTop - 80, behavior: "smooth" }); }
+document.getElementById("overview").onclick = () => drawGraph("/api/graph?limit=250", "Demandeurs les plus risqués, avec leurs financeurs et éditeurs");
 document.getElementById("filter").onchange = renderClaims;
 document.getElementById("search").oninput = renderClaims;
-load().then(() => drawGraph("/api/graph?limit=250", "Highest-risk claimants with their funders and publishers"));
+load().then(() => drawGraph("/api/graph?limit=250", "Demandeurs les plus risqués, avec leurs financeurs et éditeurs"));
 if (!STATIC) setInterval(load, 15000);
-else document.getElementById("meta").insertAdjacentText("beforeend", " · snapshot of a local demo run");
+else document.getElementById("meta").insertAdjacentText("beforeend", " · instantané d'une démo locale");
 </script>
 </body>
 </html>

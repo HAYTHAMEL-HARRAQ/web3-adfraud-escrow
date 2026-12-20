@@ -1,6 +1,6 @@
-# Manual deployment to the Sepolia testnet. Never mainnet.
-# Needs these repository secrets: SEPOLIA_RPC_URL, DEPLOYER_PRIVATE_KEY, ORACLE_ADDRESS, REPORTER_ADDRESS
-# (optional: ETHERSCAN_API_KEY to verify the contracts).
+# Déploiement manuel sur le réseau de test Sepolia. Jamais sur mainnet.
+# Secrets du dépôt nécessaires : SEPOLIA_RPC_URL, DEPLOYER_PRIVATE_KEY, ORACLE_ADDRESS, REPORTER_ADDRESS
+# (optionnel : ETHERSCAN_API_KEY pour vérifier les contrats).
 name: deploy-sepolia
 on:
   workflow_dispatch:

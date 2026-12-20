@@ -32,7 +32,7 @@ def main():
     html = html.replace("<script>\nconst fmtAddr", f"<script>window.__STATIC__ = {blob};</script>\n<script>\nconst fmtAddr", 1)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(html)
-    print(f"wrote {a.out} ({a.out.stat().st_size / 1e6:.1f} MB, {len(state['claims'])} claims)")
+    print(f"écrit : {a.out} ({a.out.stat().st_size / 1e6:.1f} Mo, {len(state['claims'])} demandes)")
 
 
 if __name__ == "__main__":

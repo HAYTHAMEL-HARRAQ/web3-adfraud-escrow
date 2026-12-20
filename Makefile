@@ -18,14 +18,14 @@ node:            ## terminal 1
 deploy-local:    ## terminal 2
 	cd contracts && npx hardhat run scripts/deploy.js --network localhost
 
-demo:            ## replays a simulated 3-day campaign on the local chain
+demo:            ## rejoue une campagne simulée de 3 jours sur la chaîne locale
 	cd offchain && python -m adguard.demo
 
 dashboard:       ## http://127.0.0.1:8000
 	cd offchain && python -m adguard.dashboard
 
-oracle:          ## standalone oracle loop (local chain)
+oracle:          ## boucle autonome de l'oracle (chaîne locale)
 	cd offchain && python -m adguard.oracle --network localhost
 
-train:           ## regenerate synthetic worlds, retrain, rewrite docs/model_report.md
+train:           ## régénère les mondes synthétiques, réentraîne, réécrit docs/model_report.md
 	cd offchain && python -m adguard.model

@@ -93,7 +93,7 @@ class Oracle:
         signer = Account.from_key(signer_key).address
         on_chain = self.escrow.functions.riskOracle().call()
         if signer.lower() != on_chain.lower():
-            raise ValueError(f"oracle key {signer} does not match the escrow's riskOracle {on_chain}")
+            raise ValueError(f"la clé de l'oracle {signer} ne correspond pas au riskOracle du séquestre {on_chain}")
 
     def log(self, msg: str) -> None:
         if self.verbose:
@@ -147,7 +147,7 @@ class Oracle:
                     "status": STATUS[self.escrow.functions.claims(int(r.claim_id)).call()[4]],
                 })
                 done["scored"] += 1
-                self.log(f"claim {r.claim_id}: risk {bps / 100:.1f}% -> {decision}"
+                self.log(f"demande {r.claim_id} : risque {bps / 100:.1f} % -> {decision}"
                          + (f" ({'; '.join(res['reasons'][:2])})" if res["reasons"] else ""))
         self.save()
         return done
@@ -167,7 +167,7 @@ def keys_for(network: str) -> tuple[str, str]:
                 os.environ.get("RELAYER_PRIVATE_KEY", HARDHAT_KEYS["oracle"]))
     signer = os.environ.get("ORACLE_PRIVATE_KEY")
     if not signer:
-        raise SystemExit("ORACLE_PRIVATE_KEY is not set (add it to .env or your CI secrets)")
+        raise SystemExit("ORACLE_PRIVATE_KEY n'est pas défini (ajoutez-le à .env ou aux secrets de la CI)")
     return signer, os.environ.get("RELAYER_PRIVATE_KEY", signer)
 
 
@@ -185,7 +185,7 @@ def main():
     signer, relayer = keys_for(a.network)
     lookup = etherscan_funding() if a.network == "sepolia" and os.environ.get("ETHERSCAN_API_KEY") else None
     oracle = Oracle(w3, dep, RiskScorer(), signer, relayer, funding_lookup=lookup)
-    print(f"oracle running on {a.network}, model {oracle.scorer.version}")
+    print(f"oracle actif sur {a.network}, modèle {oracle.scorer.version}")
     while True:
         oracle.tick()
         if a.once:

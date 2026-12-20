@@ -93,11 +93,28 @@ def make_models() -> dict:
 
 
 MODEL_NAMES = {
-    "rules": "Rules baseline (CTR, speed, volume)",
-    "logreg_behaviour": "Logistic regression, behaviour only",
-    "gbm_behaviour": "Gradient boosting, behaviour only",
-    "gbm_graph": "Gradient boosting, behaviour + funding + graph",
+    "rules": "Baseline à règles (CTR, vitesse, volume)",
+    "logreg_behaviour": "Régression logistique, comportement seul",
+    "gbm_behaviour": "Gradient boosting, comportement seul",
+    "gbm_graph": "Gradient boosting, comportement + financement + graphe",
 }
+
+TYPE_NAMES = {
+    "honest": "honnête",
+    "click_farm": "ferme de clics",
+    "bot": "bot",
+    "sybil_airdrop": "ferme d'airdrop Sybil",
+    "stealth_sybil": "Sybil furtif",
+}
+
+
+def pct(x: float) -> str:
+    """French percentage: 12,3 %."""
+    return f"{x * 100:.1f}".replace(".", ",") + " %"
+
+
+def dec(x: float, n: int = 3) -> str:
+    return f"{x:.{n}f}".replace(".", ",")
 
 
 # ------------------------------------------------------------ evaluation
@@ -162,7 +179,7 @@ def evaluate(df, p, t_approve, t_block) -> dict:
 def train(out: Path, cache: Path, report: Path | None, workers: int = 4) -> dict:
     t0 = time.time()
     tr, va, te, hard = (load_split(s, cache, workers) for s in (TRAIN, VALID, TEST, HARD))
-    print(f"features ready in {time.time() - t0:.0f}s: train={len(tr)} valid={len(va)} test={len(te)} hard={len(hard)}")
+    print(f"caractéristiques prêtes en {time.time() - t0:.0f} s : entraînement={len(tr)} validation={len(va)} test={len(te)} difficile={len(hard)}")
 
     results, curves = {}, {}
     fitted = {}
@@ -183,7 +200,7 @@ def train(out: Path, cache: Path, report: Path | None, workers: int = 4) -> dict
         }
         curves[key] = (predict(te), predict(hard))
         fitted[key] = (model, iso, feats, predict)
-        print(f"{key:18s} test PR-AUC {results[key]['test']['pr_auc']:.3f}  hard PR-AUC {results[key]['hard']['pr_auc']:.3f}")
+        print(f"{key:18s} PR-AUC test {results[key]['test']['pr_auc']:.3f}  PR-AUC difficile {results[key]['hard']['pr_auc']:.3f}")
 
     model, iso, feats, predict = fitted["gbm_graph"]
     th = results["gbm_graph"]["thresholds"]
@@ -205,7 +222,7 @@ def train(out: Path, cache: Path, report: Path | None, workers: int = 4) -> dict
 
     if report is not None:
         write_report(report, results, te, hard, curves, predict, th, model, feats, va)
-    print(f"done in {time.time() - t0:.0f}s -> {out}")
+    print(f"terminé en {time.time() - t0:.0f} s -> {out}")
     return meta
 
 
@@ -221,14 +238,14 @@ def write_report(path: Path, results, te, hard, curves, predict, th, model, feat
     fig_dir = path.parent / "img"
     fig_dir.mkdir(parents=True, exist_ok=True)
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
-    for ax, (df, idx, title) in zip(axes, [(te, 0, "Test worlds"), (hard, 1, "Hard worlds (stealthy fraud)")]):
+    for ax, (df, idx, title) in zip(axes, [(te, 0, "Mondes de test"), (hard, 1, "Mondes difficiles (fraude furtive)")]):
         for key, (pt, ph) in curves.items():
             p = (pt, ph)[idx]
             prec, rec, _ = precision_recall_curve(df["label"], p)
-            ax.plot(rec, prec, label=f"{MODEL_NAMES[key]} (AP {average_precision_score(df["label"], p):.3f})")
+            ax.plot(rec, prec, label=f"{MODEL_NAMES[key]} (AP {dec(average_precision_score(df['label'], p))})")
         ax.set_title(title)
-        ax.set_xlabel("Recall")
-        ax.set_ylabel("Precision")
+        ax.set_xlabel("Rappel")
+        ax.set_ylabel("Précision")
         ax.set_ylim(0, 1.02)
         ax.grid(alpha=0.3)
     axes[0].legend(fontsize=7, loc="lower left")
@@ -242,83 +259,91 @@ def write_report(path: Path, results, te, hard, curves, predict, th, model, feat
     imp = pd.Series(pi.importances_mean, index=feats).sort_values(ascending=False)
     fig, ax = plt.subplots(figsize=(7, 6))
     imp.head(15)[::-1].plot.barh(ax=ax, color="#3b6ea5")
-    ax.set_title("Permutation importance (drop in PR-AUC), test + hard")
+    ax.set_title("Importance par permutation (baisse de la PR-AUC), test + difficile")
     fig.tight_layout()
     fig.savefig(fig_dir / "feature_importance.png", dpi=130)
     plt.close(fig)
 
     def metrics_table(split):
-        rows = ["| Model | ROC-AUC | PR-AUC | Recall @ 1% FPR | Fraud auto-paid | Honest auto-paid | Honest challenged | Honest blocked |",
+        rows = ["| Modèle | ROC-AUC | PR-AUC | Rappel à 1 % de FPR | Fraude payée auto. | Honnêtes payés auto. | Honnêtes en contestation | Honnêtes bloqués |",
                 "|---|---|---|---|---|---|---|---|"]
         for key, r in results.items():
             m = r[split]
-            rows.append(f"| {MODEL_NAMES[key]} | {m['roc_auc']:.3f} | {m['pr_auc']:.3f} | {m['recall_at_1pct_fpr']:.3f} | "
-                        f"{m['fraud_auto_paid']:.1%} | {m['honest_auto_paid']:.1%} | {m['honest_challenged']:.1%} | {m['honest_blocked']:.1%} |")
+            rows.append(f"| {MODEL_NAMES[key]} | {dec(m['roc_auc'])} | {dec(m['pr_auc'])} | {dec(m['recall_at_1pct_fpr'])} | "
+                        f"{pct(m['fraud_auto_paid'])} | {pct(m['honest_auto_paid'])} | {pct(m['honest_challenged'])} | {pct(m['honest_blocked'])} |")
         return "\n".join(rows)
 
     def escrow_md(df):
         tab = escrow_table(df, predict(df), th["approve_below"], th["block_at_or_above"])
-        rows = ["| Claim type | Claims | Approved | Challenge window | Blocked |", "|---|---|---|---|---|"]
+        rows = ["| Type de demande | Demandes | Approuvées | Période de contestation | Bloquées |", "|---|---|---|---|---|"]
         for t, r in tab.iterrows():
-            rows.append(f"| {t} | {int(r['claims'])} | {r['approve']:.1%} | {r['challenge']:.1%} | {r['block']:.1%} |")
+            rows.append(f"| {TYPE_NAMES.get(t, t)} | {int(r['claims'])} | {pct(r['approve'])} | {pct(r['challenge'])} | {pct(r['block'])} |")
         return "\n".join(rows)
 
     t, h = results["gbm_graph"]["test"], results["gbm_graph"]["hard"]
-    text = f"""# Fraud risk model report
+    text = f"""# Rapport du modèle de risque de fraude
 
-Generated by `python -m adguard.model`. All numbers below come from synthetic worlds that the
-model never saw during training. Thresholds were picked on separate validation worlds.
-Training and validation use labels with 1% random errors (imperfect manual review); test
-metrics use the simulator's true labels.
+Généré par `python -m adguard.model`. Tous les chiffres ci-dessous proviennent de mondes
+synthétiques que le modèle n'a jamais vus pendant l'entraînement. Les seuils ont été choisis sur
+des mondes de validation distincts. L'entraînement et la validation utilisent des étiquettes
+comportant 1 % d'erreurs aléatoires (revue manuelle imparfaite) ; les métriques de test utilisent
+les vraies étiquettes du simulateur.
 
-## Data
+## Données
 
-| Split | Worlds | Claims | Fraud share |
+| Jeu | Mondes | Demandes | Part de fraude |
 |---|---|---|---|
-| Train | {len(TRAIN)} | (not scored) | |
-| Validation (calibration + thresholds) | {len(VALID)} | {len(va)} | {va['label'].mean():.1%} |
-| Test | {len(TEST)} | {t['claims']} | {t['fraud_rate']:.1%} |
-| Hard (stealth fraud, more disguised rings) | {len(HARD)} | {h['claims']} | {h['fraud_rate']:.1%} |
+| Entraînement | {len(TRAIN)} | (non notées) | |
+| Validation (calibration + seuils) | {len(VALID)} | {len(va)} | {pct(va['label'].mean())} |
+| Test | {len(TEST)} | {t['claims']} | {pct(t['fraud_rate'])} |
+| Difficile (fraude furtive, anneaux plus déguisés) | {len(HARD)} | {h['claims']} | {pct(h['fraud_rate'])} |
 
-Each world has its own seed, number of honest wallets (1,500 to 4,000) and fraud "stealth"
-level (0 = textbook fraud, 0.8 = fraudsters randomise timing, amounts and publishers).
+Chaque monde a sa propre graine aléatoire, son nombre de portefeuilles honnêtes (de 1 500 à 4 000)
+et son niveau de « furtivité » de la fraude (0 = fraude de manuel, 0,8 = les fraudeurs rendent
+aléatoires les délais, les montants et les éditeurs).
 
-## Escrow thresholds (chosen on validation)
+## Seuils du séquestre (choisis en validation)
 
-* **Approve** when risk < **{th['approve_below']:.4f}** ({int(round(th['approve_below'] * SCALE))} bps): at most 3% of
-  validation fraud would be paid automatically.
-* **Block** when risk >= **{th['block_at_or_above']:.4f}** ({int(round(th['block_at_or_above'] * SCALE))} bps): at least
-  99% of blocked validation claims were fraud.
-* Everything in between goes to the **challenge window**.
+* **Approuver** si le risque < **{dec(th['approve_below'], 4)}** ({int(round(th['approve_below'] * SCALE))} pb) : au plus
+  3 % de la fraude de validation serait payée automatiquement.
+* **Bloquer** si le risque ≥ **{dec(th['block_at_or_above'], 4)}** ({int(round(th['block_at_or_above'] * SCALE))} pb) : au moins
+  99 % des demandes de validation bloquées étaient frauduleuses.
+* Entre les deux, la demande part en **période de contestation**.
 
-## Test worlds
+## Mondes de test
 
 {metrics_table('test')}
 
 {escrow_md(te)}
 
-## Hard worlds
+## Mondes difficiles
 
 {metrics_table('hard')}
 
 {escrow_md(hard)}
 
-![PR curves](img/pr_curves.png)
+![Courbes précision-rappel](img/pr_curves.png)
 
-![Feature importance](img/feature_importance.png)
+![Importance des caractéristiques](img/feature_importance.png)
 
-Top features by permutation importance: {', '.join(imp.head(8).index)}.
+Caractéristiques les plus importantes (importance par permutation) : {', '.join(imp.head(8).index)}.
 
-## Honest reading
+## Lecture honnête
 
-* The synthetic worlds are built by the same author as the model, so absolute scores are
-  optimistic. What the experiment does show is the *relative* value of graph features:
-  compare the behaviour-only rows with the graph row, above all on the hard worlds.
-* Stealth Sybil rings funded through exchanges are the weakest spot. Their funding graph
-  looks like ordinary users, so the model leans on youth, thin activity and script reuse.
-* Thresholds trade honest users' waiting time (challenge window) against fraud leakage. They
-  are set per campaign in the escrow, so an advertiser can choose a stricter or looser policy.
-* Real data would need label noise handling, drift monitoring and a periodic retrain.
+* Les mondes synthétiques sont construits par le même auteur que le modèle : les scores absolus
+  sont donc optimistes. Ce que l'expérience montre vraiment, c'est la valeur *relative* des
+  caractéristiques de graphe : comparez les lignes « comportement seul » avec la ligne graphe,
+  surtout sur les mondes difficiles.
+* La baseline à règles ne donne que quelques valeurs de score distinctes : avec les mêmes règles de
+  choix des seuils, elle envoie toutes les demandes en contestation.
+* Les anneaux Sybil furtifs financés via des exchanges sont le point le plus faible. Leur graphe de
+  financement ressemble à celui d'utilisateurs ordinaires, donc le modèle s'appuie sur la jeunesse,
+  la faible activité et la réutilisation de scripts.
+* Les seuils arbitrent entre le temps d'attente des utilisateurs honnêtes (période de contestation)
+  et la fraude qui passe. Ils sont fixés par campagne dans le séquestre : un annonceur peut donc
+  choisir une politique plus stricte ou plus souple.
+* Des données réelles demanderaient de gérer le bruit d'étiquetage, de surveiller la dérive et de
+  réentraîner périodiquement.
 """
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)

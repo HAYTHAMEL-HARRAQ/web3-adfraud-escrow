@@ -15,7 +15,7 @@ MODEL_DIR = Path(__file__).resolve().parents[1] / "models"
 
 
 def explain(f: dict) -> list[str]:
-    """Plain-language reasons, strongest first, for the dashboard and the audit log."""
+    """Raisons en clair, la plus forte en premier, pour le tableau de bord et le journal d'audit."""
     r: list[tuple[float, str]] = []
 
     def num(k):
@@ -23,24 +23,24 @@ def explain(f: dict) -> list[str]:
         return None if v is None or (isinstance(v, float) and np.isnan(v)) else v
 
     if (v := num("signature_dup_log")) and v > 1.0:
-        r.append((v, f"same action script as {int(np.expm1(v))} other wallets"))
+        r.append((v, f"même script d'action que {int(np.expm1(v))} autres portefeuilles"))
     if (v := num("comp_size_log")) and v > np.log1p(5):
-        r.append((v, f"part of a funding cluster of {int(np.expm1(v))} addresses"))
+        r.append((v, f"fait partie d'un cluster de financement de {int(np.expm1(v))} adresses"))
     sib, cv = num("sibling_burst_log"), num("sibling_amount_cv")
     if sib and sib > np.log1p(3) and cv is not None and cv < 0.08:
-        r.append((sib + 1, f"funded with {int(np.expm1(sib))} other wallets within 3 h, near-identical amounts"))
+        r.append((sib + 1, f"financé avec {int(np.expm1(sib))} autres portefeuilles en moins de 3 h, montants quasi identiques"))
     if (v := num("c2v_min_log")) is not None and v < np.log1p(5):
-        r.append((3.0, f"converted {np.expm1(v):.1f} s after clicking"))
+        r.append((3.0, f"conversion {np.expm1(v):.1f} s après le clic".replace(".", ",", 1)))
     if (v := num("iet_cv")) is not None and v < 0.35 and (num("n_impr_log") or 0) > 3:
-        r.append((2.5, "machine-regular timing between events"))
+        r.append((2.5, "intervalles entre événements d'une régularité de machine"))
     if (v := num("ctr")) is not None and v > 0.25 and (num("n_impr_log") or 0) > 2:
-        r.append((2.0, f"click-through rate {v:.0%}"))
+        r.append((2.0, f"taux de clic de {v * 100:.0f} %"))
     if (v := num("pub_top10_share")) is not None and v > 0.6:
-        r.append((2.0, f"publisher gets {v:.0%} of its traffic from 10 wallets"))
+        r.append((2.0, f"l'éditeur reçoit {v * 100:.0f} % de son trafic de 10 portefeuilles"))
     if (v := num("wallet_age_h")) is not None and v < 24:
-        r.append((1.0, f"wallet funded {v:.0f} h before claiming"))
+        r.append((1.0, f"portefeuille financé {v:.0f} h avant la demande"))
     if (v := num("sync_frac")) is not None and v > 0.3:
-        r.append((1.5, f"{v:.0%} of actions within 2 s of another wallet on the same publisher"))
+        r.append((1.5, f"{v * 100:.0f} % des actions à moins de 2 s d'un autre portefeuille sur le même éditeur"))
     return [t for _, t in sorted(r, key=lambda x: -x[0])[:4]]
 
 

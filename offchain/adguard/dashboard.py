@@ -27,7 +27,7 @@ MODEL_META = Path(__file__).resolve().parents[1] / "models" / "risk_model.json"
 
 
 def create_app(network: str = "localhost", rpc: str | None = None) -> FastAPI:
-    app = FastAPI(title="Ad fraud escrow dashboard")
+    app = FastAPI(title="Tableau de bord du séquestre anti-fraude")
     w3 = connect(rpc)
     dep = Deployment.load(network)
     registry, escrow = dep.contracts(w3)
@@ -160,7 +160,7 @@ def create_app(network: str = "localhost", rpc: str | None = None) -> FastAPI:
         for r in inter.itertuples(index=False):
             if r.publisher not in nodes:
                 col = truth.get("publishers", {}).get(r.publisher, {}).get("colluding") if truth else None
-                nodes[r.publisher] = {"id": r.publisher, "label": "pub " + label(r.publisher), "type": "publisher",
+                nodes[r.publisher] = {"id": r.publisher, "label": "éditeur " + label(r.publisher), "type": "publisher",
                                       "colluding": col}
             edges.append({"source": r.wallet, "target": r.publisher, "kind": "interaction", "n": int(r.n)})
         return {"nodes": list(nodes.values()), "edges": edges}

@@ -14,9 +14,9 @@ async function main() {
   const isLocal = network.name === "localhost" || network.name === "hardhat";
   const oracle = process.env.ORACLE_ADDRESS || (isLocal ? signers[1].address : undefined);
   const reporter = process.env.REPORTER_ADDRESS || (isLocal ? signers[2].address : undefined);
-  if (!oracle || !reporter) throw new Error("Set ORACLE_ADDRESS and REPORTER_ADDRESS for non-local networks");
+  if (!oracle || !reporter) throw new Error("Définissez ORACLE_ADDRESS et REPORTER_ADDRESS pour les réseaux non locaux");
   const chainId = Number((await ethers.provider.getNetwork()).chainId);
-  if (!isLocal && chainId !== 11155111) throw new Error(`Refusing to deploy to chain ${chainId}: only Sepolia (11155111) or a local node`);
+  if (!isLocal && chainId !== 11155111) throw new Error(`Déploiement refusé sur la chaîne ${chainId} : uniquement Sepolia (11155111) ou un nœud local`);
 
   const startBlock = await ethers.provider.getBlockNumber();
   console.log(`network=${network.name} deployer=${deployer.address}`);
@@ -39,7 +39,7 @@ async function main() {
   const dir = path.join(__dirname, "..", "..", "deployments");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `${network.name}.json`), JSON.stringify(out, null, 2));
-  console.log(`registry=${out.registry.address}\nescrow=${out.escrow.address}\nwritten deployments/${network.name}.json`);
+  console.log(`registry=${out.registry.address}\nescrow=${out.escrow.address}\nécrit : deployments/${network.name}.json`);
 }
 
 main().catch((e) => {

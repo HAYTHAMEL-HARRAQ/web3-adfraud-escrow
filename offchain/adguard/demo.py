@@ -61,7 +61,7 @@ class Clock:
 def run(oracle_every_h: float = 0.5, review_prob: float = 0.8, seed: int | None = None) -> dict:
     w3 = connect()
     if w3.eth.chain_id != 31337:
-        raise SystemExit("the demo only runs against a local Hardhat node (chain id 31337)")
+        raise SystemExit("la démo ne fonctionne que sur un nœud Hardhat local (chain id 31337)")
     dep = Deployment.load("localhost")
     registry, escrow = dep.contracts(w3)
     scorer = RiskScorer()
@@ -69,7 +69,7 @@ def run(oracle_every_h: float = 0.5, review_prob: float = 0.8, seed: int | None 
     if seed is not None:
         cfg.seed = seed
     world = simulate(cfg)
-    print("world:", world.summary())
+    print("monde simulé :", world.summary())
 
     owner, reporter = TxSender(w3, HARDHAT_KEYS["owner"]), TxSender(w3, HARDHAT_KEYS["reporter"])
     advertiser = TxSender(w3, HARDHAT_KEYS["advertiser"])
@@ -112,8 +112,8 @@ def run(oracle_every_h: float = 0.5, review_prob: float = 0.8, seed: int | None 
         clock.set(clock.now + 1)
         advertiser.send(escrow.functions.createCampaign(REWARD, scorer.approve_below, scorer.block_at_or_above,
                                                         CHALLENGE_WINDOW), value=budget, gas=300_000)
-    print(f"campaigns created: approve < {scorer.approve_below} bps, block >= {scorer.block_at_or_above} bps, "
-          f"challenge window {CHALLENGE_WINDOW // 3600} h")
+    print(f"campagnes créées : approbation < {scorer.approve_below} pb, blocage >= {scorer.block_at_or_above} pb, "
+          f"période de contestation {CHALLENGE_WINDOW // 3600} h")
 
     # ---- 3-5. replay the world in time order
     actions = []
@@ -197,7 +197,7 @@ def run(oracle_every_h: float = 0.5, review_prob: float = 0.8, seed: int | None 
             review()
             hrs = ts / HOUR
             if res["scored"] or int(hrs) % 6 == 0 and abs(hrs - round(hrs)) < 1e-9:
-                print(f"  t+{hrs:5.1f} h  claims sent {sent_claims:4d}  scored this tick {res['scored']:3d}"
+                print(f"  t+{hrs:5.1f} h  demandes envoyées {sent_claims:4d}  notées à ce passage {res['scored']:3d}"
                       f"  ({time.time() - t0:.0f}s)", flush=True)
     flush(horizon)
 
@@ -206,13 +206,13 @@ def run(oracle_every_h: float = 0.5, review_prob: float = 0.8, seed: int | None 
     w3.provider.make_request("evm_mine", [])
     oracle.tick()
     review()
-    print(f"advertiser disputed {disputed} challenged claims after review")
+    print(f"l'annonceur a contesté {disputed} demandes en période de contestation après revue")
 
     # ---- 7. keeper finalizes the rest once the window has passed
     clock.set(clock.now + CHALLENGE_WINDOW + 60)
     w3.provider.make_request("evm_mine", [])
     res = oracle.tick()
-    print(f"keeper finalized {res['finalized']} undisputed claims")
+    print(f"le keeper a finalisé {res['finalized']} demandes non contestées")
 
     # ---- ground truth for the dashboard (simulation labels, never seen by the oracle)
     labels = {addr[w].lower(): {"label": int(r.label), "fraud_type": r.fraud_type, "sim_id": w}
@@ -234,7 +234,7 @@ def summarize(state: dict, labels: dict) -> dict:
         t = labels.get(e["wallet"], {}).get("fraud_type", "unknown")
         final = "disputed" if e.get("disputed") else e.get("status")
         rows[t][final] += 1
-    print("\nfinal status by ground-truth type:")
+    print("\nstatut final par type réel (vérité du simulateur) :")
     for t, d in rows.items():
         print(f"  {t:14s} " + "  ".join(f"{k}={v}" for k, v in sorted(d.items())))
     return {k: dict(v) for k, v in rows.items()}
@@ -247,7 +247,7 @@ def main():
     a = ap.parse_args()
     t = time.time()
     run(a.oracle_every_h, seed=a.seed)
-    print(f"demo finished in {time.time() - t:.0f}s")
+    print(f"démo terminée en {time.time() - t:.0f} s")
 
 
 if __name__ == "__main__":

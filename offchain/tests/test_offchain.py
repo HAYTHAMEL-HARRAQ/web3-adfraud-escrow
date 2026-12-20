@@ -84,11 +84,11 @@ def test_thresholds_and_decisions():
     assert list(d) == ["approve", "challenge", "block"]
 
 
-def test_explain_reads_like_english():
+def test_explain_reads_like_plain_french():
     reasons = explain({"signature_dup_log": np.log1p(30), "c2v_min_log": np.log1p(1.5), "ctr": 0.6,
                        "n_impr_log": 4.0, "wallet_age_h": 3.0})
-    assert reasons[0] == "same action script as 30 other wallets"
-    assert any("after clicking" in r for r in reasons)
+    assert reasons[0] == "même script d'action que 30 autres portefeuilles"
+    assert any("1,5 s après le clic" in r for r in reasons)
     assert explain({}) == []
 
 
