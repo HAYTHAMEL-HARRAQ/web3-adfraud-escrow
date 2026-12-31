@@ -1,3 +1,5 @@
+<img src="docs/animation.svg" width="100%" alt="Un graphe de portefeuilles révèle un anneau financé par une seule source ; ses demandes sont bloquées par le séquestre tandis que les demandes honnêtes sont payées.">
+
 # Détection de la fraude publicitaire décentralisée par analyse de graphes Web3 et séquestre intelligent
 
 > **Conception et développement d'un système de détection de la fraude publicitaire décentralisée couplant l'analyse de graphes Web3 et un séquestre intelligent (Smart Contract Escrow) sur Ethereum Sepolia**
